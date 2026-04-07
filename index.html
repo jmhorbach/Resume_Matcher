@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resume Matcher</title>
+  <title>Job Matcher</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -37,30 +37,24 @@
     }
     input:focus, textarea:focus, select:focus { border-color: var(--accent); }
     select { cursor: pointer; }
+    textarea { resize: vertical; }
     .api-note { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); margin-top: 0.5rem; }
     .api-note a { color: var(--accent2); text-decoration: none; }
     .api-note a:hover { text-decoration: underline; }
-    .upload-zone {
-      border: 2px dashed var(--border-strong); border-radius: 10px; padding: 2rem 1rem;
-      text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; background: var(--bg);
-    }
-    .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-light); }
-    .upload-zone p { font-size: 0.8rem; color: var(--muted); font-family: var(--font-mono); }
-    .upload-zone .upload-icon { font-size: 2rem; margin-bottom: 0.5rem; }
-    .upload-zone.done { border-color: var(--accent); background: var(--accent-light); }
-    .upload-zone.done p { color: var(--accent); }
-    #fileInput { display: none; }
-    .tags-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; min-height: 28px; }
+
+    /* Tags */
+    .tags-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; min-height: 24px; }
     .tag {
       display: inline-flex; align-items: center; gap: 0.3rem; background: var(--accent); color: #fff;
       font-family: var(--font-mono); font-size: 0.68rem; padding: 0.25rem 0.6rem; border-radius: 999px;
     }
     .tag.role { background: var(--accent2); }
-    .tag.tool { background: #4a5568; }
     .tag .remove { cursor: pointer; opacity: 0.6; font-size: 0.9rem; line-height: 1; }
     .tag .remove:hover { opacity: 1; }
-    .add-kw { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
-    .add-kw input { max-width: 220px; }
+
+    .parse-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; align-items: center; }
+    .parse-note { font-size: 0.7rem; font-family: var(--font-mono); color: var(--muted); }
+
     .btn {
       padding: 0.55rem 1.1rem; border-radius: 8px; border: 1px solid var(--border-strong);
       font-family: var(--font-mono); font-size: 0.78rem; cursor: pointer;
@@ -73,6 +67,8 @@
     .btn-secondary { background: transparent; color: var(--text); }
     .btn-small { padding: 0.35rem 0.75rem; font-size: 0.72rem; }
     .btn-accent2 { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+    /* URL list */
     .url-input-row { display: flex; gap: 0.5rem; }
     .url-input-row input { flex: 1; }
     .url-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.6rem; }
@@ -84,8 +80,13 @@
     .url-item .url-text { color: var(--accent2); word-break: break-all; flex: 1; }
     .url-item .rm-url { cursor: pointer; color: var(--muted); font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
     .url-item .rm-url:hover { color: var(--accent2); }
+
+    /* Filters */
     .filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .filter-label { font-size: 0.68rem; font-family: var(--font-mono); color: var(--muted); margin-bottom: 0.3rem; }
+    .filter-hint { font-size: 0.65rem; font-family: var(--font-mono); color: var(--muted); margin-top: 0.3rem; }
+
+    /* Run */
     .run-row { display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
     .run-status { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); flex: 1; min-width: 180px; }
     .progress-bar-wrap { background: var(--border); border-radius: 999px; height: 4px; margin-top: 0.75rem; overflow: hidden; display: none; }
@@ -96,13 +97,14 @@
       border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .extract-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap; }
-    .extract-status { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+
+    /* Info box */
     .info-box {
       background: var(--accent-light); border: 1px solid rgba(45,74,62,0.2); border-radius: 8px;
       padding: 0.75rem 1rem; font-size: 0.73rem; font-family: var(--font-mono); color: var(--accent);
       margin-top: 0.75rem; line-height: 1.7;
     }
+
     /* Results */
     .results-section { margin-top: 2rem; }
     .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
@@ -147,10 +149,12 @@
     @media (prefers-color-scheme: dark) { .kw-miss { background: #2a1a10; color: #e08060; } }
     .job-desc { font-size: 0.8rem; color: var(--muted); margin-top: 0.65rem; line-height: 1.65; }
     .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.8rem; }
+
+    /* Error cards */
     .error-card {
       border: 1px solid rgba(196,92,46,0.3); border-radius: var(--radius);
-      padding: 1rem 1.25rem; margin-bottom: 0.6rem;
-      background: #fdf6f3; display: flex; align-items: flex-start; gap: 0.75rem;
+      padding: 1rem 1.25rem; margin-bottom: 0.6rem; background: #fdf6f3;
+      display: flex; align-items: flex-start; gap: 0.75rem;
     }
     @media (prefers-color-scheme: dark) { .error-card { background: #1e1208; border-color: rgba(196,92,46,0.4); } }
     .error-icon { font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
@@ -161,6 +165,7 @@
     .error-tip { font-size: 0.72rem; font-family: var(--font-mono); color: var(--accent2); margin-top: 0.4rem; }
     .errors-section { margin-bottom: 1.5rem; }
     .errors-heading { font-size: 0.68rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.6rem; }
+
     @media (max-width: 580px) { .filters-grid { grid-template-columns: 1fr; } .header h1 { font-size: 1.8rem; } }
   </style>
 </head>
@@ -168,50 +173,49 @@
 <div class="app">
 
   <div class="header">
-    <h1>Resume <span>Matcher</span></h1>
-    <p>// upload resume → AI extracts keywords → AI fetches job listings → JS scores matches</p>
+    <h1>Job <span>Matcher</span></h1>
+    <p>// paste your skills → AI fetches job listings → JS scores matches</p>
   </div>
 
-  <!-- Step 1 -->
+  <!-- Step 1: API Key -->
   <div class="card">
     <div class="card-title">Step 1 — Anthropic API key</div>
-    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" />
-    <p class="api-note">Never stored. Used only to extract resume keywords and fetch job listings from careers pages. Get a free key at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a></p>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" oninput="saveApiKey()" />
+    <p class="api-note">
+      Saved in your browser's local storage — never sent anywhere except Anthropic's API.
+      Get a key at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>
+    </p>
     <div class="info-box">
-      AI is used for two things only: (1) extracting keywords from your resume, and (2) fetching &amp; parsing each company's careers page for real job listings. All requirement matching and scoring is done locally in your browser — no extra API cost.
+      AI is used for one thing only: fetching &amp; parsing each company's careers page for real job listings. All matching and scoring against your skills is done locally in your browser at no cost.
     </div>
   </div>
 
-  <!-- Step 2 -->
+  <!-- Step 2: Skills & Experience -->
   <div class="card">
-    <div class="card-title">Step 2 — Upload resume</div>
-    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
-      <div class="upload-icon">📄</div>
-      <p id="uploadText">Click to upload or drag &amp; drop your resume</p>
-      <p style="font-size:0.68rem;margin-top:0.3rem;color:var(--muted);">PDF or TXT supported</p>
+    <div class="card-title">Step 2 — Your skills &amp; experience</div>
+    <p style="font-size:0.75rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.75rem;">
+      Paste your list below — one item per line. Can be skills, tools, certifications, years of experience, job titles, education, or anything else you want matched against job requirements. <strong style="color:var(--accent);">Your list is automatically saved in your browser.</strong>
+    </p>
+    <textarea id="skillsInput" rows="10" placeholder="Python&#10;5 years software engineering&#10;Machine Learning&#10;AWS&#10;Bachelor's degree in Computer Science&#10;Team leadership&#10;React&#10;Senior Software Engineer at Acme Corp&#10;Docker&#10;Agile / Scrum" oninput="saveSkills()"></textarea>
+    <div class="parse-row">
+      <button class="btn btn-primary btn-small" onclick="parseSkills()">Parse list</button>
+      <button class="btn btn-secondary btn-small" onclick="clearSavedData()" style="color:var(--accent2);border-color:rgba(196,92,46,0.3);">Clear saved data</button>
+      <span class="parse-note" id="parseNote"></span>
     </div>
-    <input type="file" id="fileInput" accept=".pdf,.txt" />
-    <div class="extract-row">
-      <button class="btn btn-primary btn-small" id="extractBtn" onclick="extractKeywords()" disabled>Extract keywords with AI</button>
-      <div id="extractSpinner" style="display:none;"><div class="spinner"></div></div>
-      <span class="extract-status" id="extractStatus"></span>
-    </div>
-    <div id="tagsSection" style="display:none;margin-top:1rem;">
-      <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.35rem;">Skills &amp; tools (used for requirement matching):</div>
-      <div class="tags-wrap" id="tagsWrap"></div>
-      <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--muted);margin-top:0.75rem;margin-bottom:0.35rem;">Past job titles (used for role match scoring):</div>
+    <div id="skillsTagSection" style="display:none;margin-top:1rem;">
+      <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.35rem;">Skills &amp; qualifications (used for requirement matching):</div>
+      <div class="tags-wrap" id="skillsWrap"></div>
+      <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--muted);margin-top:0.75rem;margin-bottom:0.35rem;">Past roles / titles (used for role match scoring):</div>
       <div class="tags-wrap" id="rolesWrap"></div>
-      <div class="add-kw" style="margin-top:0.75rem;">
-        <input type="text" id="newKw" placeholder="add keyword..." style="max-width:200px;" onkeydown="if(event.key==='Enter')addTag()" />
-        <button class="btn btn-secondary btn-small" onclick="addTag()">+ add</button>
-      </div>
     </div>
   </div>
 
-  <!-- Step 3 -->
+  <!-- Step 3: Company URLs -->
   <div class="card">
     <div class="card-title">Step 3 — Company URLs</div>
-    <p style="font-size:0.75rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.75rem;">Enter each company's homepage. AI will locate and read their careers page automatically.</p>
+    <p style="font-size:0.75rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.75rem;">
+      Enter each company's homepage. AI will locate and read their careers page automatically.
+    </p>
     <div class="url-input-row">
       <input type="text" id="urlInput" placeholder="https://sikorsky.com" onkeydown="if(event.key==='Enter')addUrl()" />
       <button class="btn btn-secondary btn-small" onclick="addUrl()">+ add</button>
@@ -222,7 +226,7 @@
     </div>
   </div>
 
-  <!-- Step 4 -->
+  <!-- Step 4: Filters -->
   <div class="card">
     <div class="card-title">Step 4 — Filters</div>
     <div class="filters-grid">
@@ -234,19 +238,19 @@
           <option value="close" selected>Close match or better</option>
           <option value="exact">Exact match only</option>
         </select>
-        <div style="font-size:0.65rem;font-family:var(--font-mono);color:var(--muted);margin-top:0.35rem;">Exact = same title · Close = same field · Adjacent = related field</div>
+        <div class="filter-hint">Exact = same title · Close = same field · Adjacent = related field</div>
       </div>
       <div>
         <div class="filter-label">sort listings by</div>
         <select id="filterSort">
-          <option value="score">Keyword match % (highest first)</option>
+          <option value="score">Requirement match % (highest first)</option>
           <option value="role">Role match strength</option>
           <option value="alpha">Job title (A–Z)</option>
         </select>
       </div>
     </div>
     <div style="margin-top:0.85rem;padding:0.65rem 0.9rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:0.72rem;font-family:var(--font-mono);color:var(--muted);">
-      Only listings where your keywords cover ≥90% of stated requirements are shown.
+      Only listings where your skills cover ≥90% of stated requirements are shown.
     </div>
   </div>
 
@@ -273,96 +277,105 @@
 </div>
 <script>
 // ─── State ────────────────────────────────────────────────────────────────────
-let resumeText = '';
-let resumeBase64 = '';
-let resumeIsPdf = false;
-let keywords = [];   // {keyword, type}  type: skill|tool
-let pastRoles = [];  // string[]
+let skills   = [];   // strings — general skills, tools, qualifications
+let pastRoles = [];  // strings — job title lines detected from input
 let urls = [];
 
-// ─── Upload ───────────────────────────────────────────────────────────────────
-const uploadZone = document.getElementById('uploadZone');
-const uploadText = document.getElementById('uploadText');
-const extractBtn = document.getElementById('extractBtn');
-const fileInput  = document.getElementById('fileInput');
+// ─── Local Storage Persistence ───────────────────────────────────────────
+const LS_SKILLS = 'jobmatcher_skills';
+const LS_APIKEY = 'jobmatcher_apikey';
 
-uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
-uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
-uploadZone.addEventListener('drop', e => {
-  e.preventDefault(); uploadZone.classList.remove('drag');
-  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
-});
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
-
-function handleFile(file) {
-  uploadZone.classList.add('done');
-  uploadText.textContent = '✓ ' + file.name;
-  extractBtn.disabled = false;
-  if (file.name.endsWith('.pdf')) {
-    resumeIsPdf = true;
-    const r = new FileReader();
-    r.onload = e => { resumeBase64 = e.target.result.split(',')[1]; };
-    r.readAsDataURL(file);
-  } else {
-    resumeIsPdf = false;
-    const r = new FileReader();
-    r.onload = e => { resumeText = e.target.result; };
-    r.readAsText(file);
-  }
+function saveSkills() {
+  try { localStorage.setItem(LS_SKILLS, document.getElementById('skillsInput').value); } catch(e) {}
 }
 
-// ─── AI: Extract Keywords ─────────────────────────────────────────────────────
-async function extractKeywords() {
-  const key = document.getElementById('apiKey').value.trim();
-  if (!key) return alert('Please enter your Anthropic API key first.');
-  if (!resumeText && !resumeBase64) return alert('Please upload your resume first.');
-
-  extractBtn.disabled = true;
-  show('extractSpinner');
-  setExtractStatus('Extracting keywords from resume...');
-
-  const prompt = `Analyze this resume and return ONLY a JSON object with no markdown, no backticks, no preamble:
-{
-  "keywords": [
-    {"keyword": "Python", "type": "tool"},
-    {"keyword": "Machine Learning", "type": "skill"},
-    {"keyword": "Team Leadership", "type": "skill"}
-  ],
-  "past_roles": ["Software Engineer at Acme Corp", "Senior Developer at Beta Inc"]
+function saveApiKey() {
+  try { localStorage.setItem(LS_APIKEY, document.getElementById('apiKey').value); } catch(e) {}
 }
-Rules: types must be "skill" or "tool" only. Extract 15-35 keywords covering technical skills, soft skills, and tools/technologies. past_roles = list of job titles held (include company name if visible).`;
 
-  const content = resumeIsPdf && resumeBase64
-    ? [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: resumeBase64 } }, { type: 'text', text: prompt }]
-    : [{ type: 'text', text: prompt + '\n\nResume:\n' + resumeText.substring(0, 6000) }];
+function clearSavedData() {
+  if (!confirm('Clear your saved skills list and API key from this browser?')) return;
+  try { localStorage.removeItem(LS_SKILLS); localStorage.removeItem(LS_APIKEY); localStorage.removeItem('jobmatcher_urls'); } catch(e) {}
+  document.getElementById('skillsInput').value = '';
+  document.getElementById('apiKey').value = '';
+  document.getElementById('skillsTagSection').style.display = 'none';
+  document.getElementById('parseNote').textContent = 'Saved data cleared.';
+  skills = []; pastRoles = []; urls = []; renderUrls();
+}
 
+function restoreSavedData() {
   try {
-    const data = await callClaude(key, content, 1500);
-    const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
-    const parsed = JSON.parse(extractJson(raw));
-    keywords = (parsed.keywords || []).filter(k => k.type !== 'role');
-    pastRoles = parsed.past_roles || [];
-    renderTags(); renderRoles();
-    show('tagsSection');
-    setExtractStatus(keywords.length + ' keywords · ' + pastRoles.length + ' past roles extracted');
-  } catch(err) {
-    setExtractStatus('Error: ' + err.message);
-  }
-  hide('extractSpinner');
-  extractBtn.disabled = false;
+    const savedKey = localStorage.getItem(LS_APIKEY);
+    if (savedKey) document.getElementById('apiKey').value = savedKey;
+    const savedSkills = localStorage.getItem(LS_SKILLS);
+    if (savedSkills) {
+      document.getElementById('skillsInput').value = savedSkills;
+      parseSkills();
+      document.getElementById('parseNote').textContent += ' (restored from last session)';
+    }
+    const savedUrls = localStorage.getItem('jobmatcher_urls');
+    if (savedUrls) {
+      urls = JSON.parse(savedUrls);
+      renderUrls();
+    }
+  } catch(e) {}
 }
 
-function renderTags() {
-  const wrap = document.getElementById('tagsWrap');
+window.addEventListener('DOMContentLoaded', restoreSavedData);
+
+// ─── Role-detection heuristics ────────────────────────────────────────────────
+// Lines that look like job titles/experience entries are split into pastRoles;
+// everything else becomes a skill keyword.
+const ROLE_PATTERNS = [
+  /\b(engineer|developer|programmer|architect|designer|analyst|manager|director|lead|head|officer|president|vp|cto|ceo|coo|scientist|researcher|consultant|specialist|coordinator|associate|intern|technician|pilot|mechanic|supervisor|planner|strategist|recruiter|accountant|controller|lawyer|counsel|advisor)\b/i,
+  /\bat\s+\w/i,          // "X at Company"
+  /\byears?\b.*(exp|experience|working)/i,
+  /senior|junior|mid.level|entry.level|principal|staff\s/i,
+];
+
+function looksLikeRole(line) {
+  return ROLE_PATTERNS.some(p => p.test(line));
+}
+
+// ─── Parse Skills Input ───────────────────────────────────────────────────────
+function parseSkills() {
+  const raw = document.getElementById('skillsInput').value;
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+  skills = [];
+  pastRoles = [];
+
+  lines.forEach(line => {
+    // Strip leading bullets/dashes/numbers
+    const cleaned = line.replace(/^[\-\*\•\d\.\)]+\s*/, '').trim();
+    if (!cleaned) return;
+    if (looksLikeRole(cleaned)) {
+      pastRoles.push(cleaned);
+    } else {
+      skills.push(cleaned);
+    }
+  });
+
+  renderSkillTags();
+  renderRoleTags();
+  document.getElementById('skillsTagSection').style.display = 'block';
+  document.getElementById('parseNote').textContent =
+    skills.length + ' skill' + (skills.length !== 1 ? 's' : '') +
+    ' · ' + pastRoles.length + ' role' + (pastRoles.length !== 1 ? 's' : '') + ' detected';
+}
+
+function renderSkillTags() {
+  const wrap = document.getElementById('skillsWrap');
   wrap.innerHTML = '';
-  keywords.forEach((kw, i) => {
+  skills.forEach((s, i) => {
     const tag = document.createElement('div');
-    tag.className = 'tag ' + (kw.type === 'tool' ? 'tool' : '');
-    tag.innerHTML = esc(kw.keyword) + ' <span class="remove" onclick="removeKw(' + i + ')">×</span>';
+    tag.className = 'tag';
+    tag.innerHTML = esc(s) + ' <span class="remove" onclick="removeSkill(' + i + ')">×</span>';
     wrap.appendChild(tag);
   });
 }
-function renderRoles() {
+
+function renderRoleTags() {
   const wrap = document.getElementById('rolesWrap');
   wrap.innerHTML = '';
   pastRoles.forEach((r, i) => {
@@ -372,16 +385,9 @@ function renderRoles() {
     wrap.appendChild(tag);
   });
 }
-function removeKw(i) { keywords.splice(i, 1); renderTags(); }
-function removeRole(i) { pastRoles.splice(i, 1); renderRoles(); }
-function addTag() {
-  const input = document.getElementById('newKw');
-  const val = input.value.trim();
-  if (!val) return;
-  keywords.push({ keyword: val, type: 'skill' });
-  renderTags();
-  input.value = '';
-}
+
+function removeSkill(i) { skills.splice(i, 1); renderSkillTags(); }
+function removeRole(i)  { pastRoles.splice(i, 1); renderRoleTags(); }
 
 // ─── URLs ─────────────────────────────────────────────────────────────────────
 function addUrl() {
@@ -389,10 +395,13 @@ function addUrl() {
   let val = input.value.trim();
   if (!val) return;
   if (!val.startsWith('http')) val = 'https://' + val;
-  if (!urls.includes(val)) { urls.push(val); renderUrls(); }
+  if (!urls.includes(val)) { urls.push(val); renderUrls(); saveUrls(); }
   input.value = '';
 }
-function removeUrl(i) { urls.splice(i, 1); renderUrls(); }
+function saveUrls() {
+  try { localStorage.setItem('jobmatcher_urls', JSON.stringify(urls)); } catch(e) {}
+}
+function removeUrl(i) { urls.splice(i, 1); renderUrls(); saveUrls(); }
 function renderUrls() {
   const list = document.getElementById('urlList');
   list.innerHTML = '';
@@ -406,10 +415,10 @@ function renderUrls() {
 function loadSample() {
   ['https://sikorsky.com','https://stripe.com','https://figma.com','https://shopify.com','https://spacex.com']
     .forEach(u => { if (!urls.includes(u)) urls.push(u); });
-  renderUrls();
+  renderUrls(); saveUrls();
 }
 
-// ─── AI: Fetch Job Listings via web_search ────────────────────────────────────
+// ─── AI: Fetch Job Listings ───────────────────────────────────────────────────
 async function fetchListings(companyUrl, apiKey) {
   const prompt = `Use web search to find and read the actual careers/jobs page for the company at: ${companyUrl}
 
@@ -431,35 +440,20 @@ Return ONLY a JSON object with no markdown, no backticks:
       "location": "Remote / City, State",
       "department": "Engineering",
       "requirements": ["Python", "3+ years experience", "AWS", "REST APIs", "Bachelor degree"],
+      "desired": ["Kubernetes", "Go", "ML experience"],
       "description": "One sentence summary of what this role does"
     }
   ]
 }
-requirements must be individual items. Only include listings sourced directly from the live page. If no real listings are accessible, return an empty listings array.`;
+requirements = required qualifications. desired = preferred/nice-to-have qualifications. Each must be individual items (one skill or qualification per entry). Only include listings sourced directly from the live page. If no real listings are accessible, return an empty listings array.`;
 
   const data = await callClaude(apiKey, [{ type: 'text', text: prompt }], 4096, true);
   const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
-  const jsonStr = extractJson(raw);
-  return JSON.parse(jsonStr);
+  return JSON.parse(extractJson(raw));
 }
 
 // ─── JS Matching Engine ───────────────────────────────────────────────────────
 function norm(s) { return (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim(); }
-
-function scoreRequirements(requirements) {
-  if (!requirements || requirements.length === 0) return { pct: 100, hits: [], misses: [] };
-  const kwNorms = keywords.map(k => norm(k.keyword));
-  const hits = [], misses = [];
-  requirements.forEach(req => {
-    const nReq = norm(req);
-    const matched = kwNorms.some(kw => {
-      if (nReq.includes(kw) || kw.includes(nReq)) return true;
-      return tokenOverlap(nReq, kw);
-    });
-    (matched ? hits : misses).push(req);
-  });
-  return { pct: Math.round((hits.length / requirements.length) * 100), hits, misses };
-}
 
 function tokenOverlap(a, b) {
   const tA = a.split(/\s+/).filter(t => t.length > 3);
@@ -467,8 +461,32 @@ function tokenOverlap(a, b) {
   return tA.some(ta => tB.some(tb => ta === tb));
 }
 
+function matchesSkills(reqText) {
+  const nReq = norm(reqText);
+  const allSkills = [...skills, ...pastRoles].map(norm);
+  return allSkills.some(sk => nReq.includes(sk) || sk.includes(nReq) || tokenOverlap(nReq, sk));
+}
+
+function scoreRequirements(requirements, desired) {
+  // Required: must be ≥90% covered to show the listing
+  const reqHits = [], reqMisses = [];
+  (requirements || []).forEach(r => (matchesSkills(r) ? reqHits : reqMisses).push(r));
+  const reqPct = requirements && requirements.length
+    ? Math.round((reqHits.length / requirements.length) * 100)
+    : 100;
+
+  // Desired: bonus info, shown separately
+  const desHits = [], desMisses = [];
+  (desired || []).forEach(d => (matchesSkills(d) ? desHits : desMisses).push(d));
+  const desPct = desired && desired.length
+    ? Math.round((desHits.length / desired.length) * 100)
+    : null;
+
+  return { reqPct, reqHits, reqMisses, desPct, desHits, desMisses };
+}
+
 function scoreRoleMatch(listingTitle) {
-  if (!pastRoles.length) return { level: 'unknown', label: 'No past roles' };
+  if (!pastRoles.length) return { level: 'unknown', label: 'No roles provided' };
   const nTitle = norm(listingTitle);
   const tTitle = nTitle.split(/\s+/).filter(t => t.length > 2);
   let best = 'none';
@@ -478,11 +496,15 @@ function scoreRoleMatch(listingTitle) {
     const tRole = nRole.split(/\s+/).filter(t => t.length > 2);
     const shared = tTitle.filter(t => tRole.includes(t));
     const ratio = shared.length / Math.max(tTitle.length, 1);
-    let level = ratio >= 0.6 ? 'exact' : ratio >= 0.35 ? 'close' : (ratio >= 0.15 || sameDomain(nTitle, nRole)) ? 'adjacent' : 'none';
+    const level = ratio >= 0.6 ? 'exact'
+      : ratio >= 0.35 ? 'close'
+      : (ratio >= 0.15 || sameDomain(nTitle, nRole)) ? 'adjacent'
+      : 'none';
     if (rankOf(level) > rankOf(best)) best = level;
     if (best === 'exact') break;
   }
-  const labels = { exact: 'Exact match', close: 'Close match', adjacent: 'Adjacent field', none: 'Different field', unknown: 'No past roles' };
+
+  const labels = { exact: 'Exact match', close: 'Close match', adjacent: 'Adjacent field', none: 'Different field', unknown: 'No roles provided' };
   return { level: best, label: labels[best] };
 }
 
@@ -517,15 +539,15 @@ function passesRoleFilter(level, filter) {
 async function runSearch() {
   const key = document.getElementById('apiKey').value.trim();
   if (!key) return alert('Please enter your Anthropic API key.');
-  if (!keywords.length) return alert('Please extract keywords from your resume first.');
+  if (skills.length === 0 && pastRoles.length === 0) return alert('Please paste your skills list and click "Parse list" first.');
   if (!urls.length) return alert('Please add at least one company URL.');
 
   const roleFilter = document.getElementById('filterRoleMatch').value;
   const sortBy     = document.getElementById('filterSort').value;
 
   document.getElementById('runBtn').disabled = true;
-  show('runSpinner');
-  show('progressWrap');
+  showEl('runSpinner');
+  document.getElementById('progressWrap').style.display = 'block';
   setProgress(0);
   setRunStatus('');
 
@@ -546,20 +568,19 @@ async function runSearch() {
         failed.push({
           url,
           company_name: data.company_name || url,
-          reason: 'inaccessible',
           detail: 'No job listings could be retrieved. The careers page may be behind a JavaScript-rendered portal (Workday, Greenhouse, Lever, iCIMS) that cannot be read automatically.',
-          tip: 'Try pasting the direct jobs portal URL instead (e.g. jobs.lever.co/' + hostname + ')'
+          tip: 'Try pasting the direct jobs portal URL (e.g. jobs.lever.co/' + hostname + ')'
         });
         continue;
       }
 
       const passing = [];
       data.listings.forEach(listing => {
-        const req  = scoreRequirements(listing.requirements);
-        if (req.pct < 90) return;
-        const role = scoreRoleMatch(listing.title);
-        if (!passesRoleFilter(role.level, roleFilter)) return;
-        passing.push({ ...listing, reqPct: req.pct, hits: req.hits, misses: req.misses, roleMatch: role });
+        const scored = scoreRequirements(listing.requirements, listing.desired);
+        if (scored.reqPct < 90) return;
+        const roleMatch = scoreRoleMatch(listing.title);
+        if (!passesRoleFilter(roleMatch.level, roleFilter)) return;
+        passing.push({ ...listing, ...scored, roleMatch });
       });
 
       if (!passing.length) continue;
@@ -576,9 +597,8 @@ async function runSearch() {
       failed.push({
         url,
         company_name: url,
-        reason: 'error',
-        detail: 'Could not access the careers page. The site may have blocked the request, or the page requires login.',
-        tip: 'Check that the URL is correct, or try pasting the direct careers page URL (e.g. company.com/careers).'
+        detail: 'Could not access the careers page. The site may have blocked the request, require login, or returned an unreadable format.',
+        tip: 'Check the URL is correct, or try pasting the direct careers page URL (e.g. company.com/careers).'
       });
     }
   }
@@ -586,28 +606,23 @@ async function runSearch() {
   setProgress(100);
   renderResults(groups, failed);
   document.getElementById('runBtn').disabled = false;
-  hide('runSpinner');
+  hideEl('runSpinner');
   const total = groups.reduce((s, g) => s + g.listings.length, 0);
   const failNote = failed.length ? ' · ' + failed.length + ' inaccessible' : '';
   setRunStatus('Done — ' + total + ' listing' + (total !== 1 ? 's' : '') + ' across ' + groups.length + ' company' + (groups.length !== 1 ? 'ies' : 'y') + failNote);
 }
 
-// ─── Render ───────────────────────────────────────────────────────────────────
+// ─── Render Results ───────────────────────────────────────────────────────────
 function renderResults(groups, failed) {
   const section = document.getElementById('resultsSection');
   const list    = document.getElementById('resultsList');
   section.style.display = 'block';
   list.innerHTML = '';
   const total = groups.reduce((s, g) => s + g.listings.length, 0);
-  document.getElementById('resultsTitle').textContent = total + ' listing' + (total !== 1 ? 's' : '') + ' across ' + groups.length + ' company' + (groups.length !== 1 ? 'ies' : 'y');
+  document.getElementById('resultsTitle').textContent =
+    total + ' listing' + (total !== 1 ? 's' : '') + ' across ' + groups.length + ' company' + (groups.length !== 1 ? 'ies' : 'y');
 
-  if (!groups.length) {
-    list.innerHTML = '<div class="empty-state">No listings found meeting ≥90% requirement match with the selected role filter.<br>Try selecting "Adjacent field or better" or "Any role".</div>';
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-
-  // Render inaccessible company errors
+  // Error cards first
   if (failed && failed.length) {
     const errSection = document.createElement('div');
     errSection.className = 'errors-section';
@@ -628,6 +643,14 @@ function renderResults(groups, failed) {
     list.appendChild(errSection);
   }
 
+  if (!groups.length) {
+    if (!failed.length) {
+      list.innerHTML += '<div class="empty-state">No listings found meeting ≥90% requirement match with the selected role filter.<br>Try selecting "Adjacent field or better" or "Any role".</div>';
+    }
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
   groups.forEach(group => {
     const g = document.createElement('div');
     g.className = 'company-group';
@@ -645,12 +668,24 @@ function renderResults(groups, failed) {
       const roleClass = rl === 'exact' ? 'badge-exact' : rl === 'close' ? 'badge-close' : rl === 'adjacent' ? 'badge-adjacent' : 'badge-none';
       const barColor = pct >= 97 ? 'var(--accent)' : pct >= 93 ? '#6b8f7e' : '#aabfb7';
 
-      const hitsHtml = listing.hits.length
-        ? '<div class="kw-row">' + listing.hits.map(h => '<span class="kw-hit">✓ ' + esc(h) + '</span>').join('') + '</div>'
-        : '';
-      const missHtml = listing.misses.length
-        ? '<div class="kw-row">' + listing.misses.map(m => '<span class="kw-miss">✕ ' + esc(m) + '</span>').join('') + '</div>'
-        : '';
+      const reqHitsHtml = listing.reqHits.length
+        ? '<div class="kw-row">' + listing.reqHits.map(h => '<span class="kw-hit">✓ ' + esc(h) + '</span>').join('') + '</div>' : '';
+      const reqMissHtml = listing.reqMisses.length
+        ? '<div class="kw-row">' + listing.reqMisses.map(m => '<span class="kw-miss">✕ ' + esc(m) + '</span>').join('') + '</div>' : '';
+
+      // Desired qualifications section
+      let desiredHtml = '';
+      if (listing.desPct !== null) {
+        const desHitsHtml = listing.desHits.length
+          ? listing.desHits.map(h => '<span class="kw-hit">✓ ' + esc(h) + '</span>').join('') : '';
+        const desMissHtml = listing.desMisses.length
+          ? listing.desMisses.map(m => '<span class="kw-miss">◦ ' + esc(m) + '</span>').join('') : '';
+        if (desHitsHtml || desMissHtml) {
+          desiredHtml =
+            '<div style="margin-top:0.75rem;font-size:0.68rem;font-family:var(--font-mono);color:var(--muted);">preferred qualifications (' + listing.desPct + '% met):</div>' +
+            '<div class="kw-row">' + desHitsHtml + desMissHtml + '</div>';
+        }
+      }
 
       const card = document.createElement('div');
       card.className = 'job-card';
@@ -661,18 +696,23 @@ function renderResults(groups, failed) {
             '<div class="job-sub">' + [listing.location, listing.department].filter(Boolean).map(esc).join(' · ') + '</div>' +
           '</div>' +
           '<div class="badge-row">' +
-            '<span class="badge ' + pctClass + '">' + pct + '% req match</span>' +
+            '<span class="badge ' + pctClass + '">' + pct + '% required</span>' +
             '<span class="badge ' + roleClass + '">' + esc(listing.roleMatch.label) + '</span>' +
           '</div>' +
         '</div>' +
-        '<div class="req-bar-wrap"><div class="req-bar-bg"><div class="req-bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div><span class="req-pct-label">' + pct + '% of requirements met</span></div>' +
+        '<div class="req-bar-wrap">' +
+          '<div class="req-bar-bg"><div class="req-bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div>' +
+          '<span class="req-pct-label">' + pct + '% of requirements met</span>' +
+        '</div>' +
         (listing.description ? '<div class="job-desc">' + esc(listing.description) + '</div>' : '') +
-        hitsHtml + missHtml;
+        reqHitsHtml + reqMissHtml + desiredHtml;
+
       g.appendChild(card);
     });
 
     list.appendChild(g);
   });
+
   section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -680,7 +720,7 @@ function clearResults() {
   document.getElementById('resultsSection').style.display = 'none';
   document.getElementById('resultsList').innerHTML = '';
   setProgress(0);
-  hide('progressWrap');
+  document.getElementById('progressWrap').style.display = 'none';
   setRunStatus('');
 }
 
@@ -690,7 +730,12 @@ async function callClaude(key, content, maxTokens, useWebSearch) {
   if (useWebSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
     body: JSON.stringify(body)
   });
   const data = await res.json();
@@ -708,13 +753,10 @@ function esc(s) {
   if (typeof s !== 'string') return '';
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-function show(id) { const el = document.getElementById(id); if (el) el.style.display = 'block'; }
-function hide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+function showEl(id) { const el = document.getElementById(id); if (el) el.style.display = 'inline-block'; }
+function hideEl(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
 function setProgress(pct) { document.getElementById('progressBar').style.width = pct + '%'; }
 function setRunStatus(msg) { document.getElementById('runStatus').textContent = msg; }
-function setExtractStatus(msg) { document.getElementById('extractStatus').textContent = msg; }
-function show(id) { const el = document.getElementById(id); if (el) el.style.display = 'inline-block'; }
-function hide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
 </script>
 </body>
 </html>
