@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Matcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f4f1eb; --card: #ffffff; --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.2); --text: #1a1a1a; --muted: #6b6b6b;
+      --accent: #2d4a3e; --accent-light: #e8f0ed; --accent2: #c45c2e;
+      --font-head: 'Syne', sans-serif; --font-mono: 'DM Mono', monospace; --radius: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1210; --card: #1a1f1d; --border: rgba(255,255,255,0.08);
+        --border-strong: rgba(255,255,255,0.15); --text: #e8e8e8; --muted: #888; --accent-light: #1a2e26;
+      }
+    }
+    html, body { min-height: 100vh; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-head); line-height: 1.5; }
+    .app { max-width: 920px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+    .header { margin-bottom: 2.5rem; }
+    .header h1 { font-size: 2.4rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    .header h1 span { color: var(--accent2); }
+    .header p { font-size: 0.82rem; color: var(--muted); margin-top: 0.5rem; font-family: var(--font-mono); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; }
+    .card-title { font-size: 0.68rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 1rem; }
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--border-strong); border-radius: 8px;
+      font-family: var(--font-mono); font-size: 0.8rem; background: var(--bg); color: var(--text);
+      outline: none; transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    select { cursor: pointer; }
+    .api-note { font-size: 0.7rem; color: var(--muted); font-family: var(--font-mono); margin-top: 0.5rem; }
+    .api-note a { color: var(--accent2); text-decoration: none; }
+    .api-note a:hover { text-decoration: underline; }
+    .upload-zone {
+      border: 2px dashed var(--border-strong); border-radius: 10px; padding: 2rem 1rem;
+      text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; background: var(--bg);
+    }
+    .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-light); }
+    .upload-zone p { font-size: 0.8rem; color: var(--muted); font-family: var(--font-mono); }
+    .upload-zone .upload-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .upload-zone.done { border-color: var(--accent); background: var(--accent-light); }
+    .upload-zone.done p { color: var(--accent); }
+    #fileInput { display: none; }
+    .tags-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; min-height: 28px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 0.3rem; background: var(--accent); color: #fff;
+      font-family: var(--font-mono); font-size: 0.68rem; padding: 0.25rem 0.6rem; border-radius: 999px;
+    }
+    .tag.role { background: var(--accent2); }
+    .tag.tool { background: #4a5568; }
+    .tag .remove { cursor: pointer; opacity: 0.6; font-size: 0.9rem; line-height: 1; }
+    .tag .remove:hover { opacity: 1; }
+    .add-kw { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+    .add-kw input { max-width: 220px; }
+    .btn {
+      padding: 0.55rem 1.1rem; border-radius: 8px; border: 1px solid var(--border-strong);
+      font-family: var(--font-mono); font-size: 0.78rem; cursor: pointer;
+      transition: all 0.15s; font-weight: 500; white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: transparent; color: var(--text); }
+    .btn-small { padding: 0.35rem 0.75rem; font-size: 0.72rem; }
+    .btn-accent2 { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+    .url-input-row { display: flex; gap: 0.5rem; }
+    .url-input-row input { flex: 1; }
+    .url-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.6rem; }
+    .url-item {
+      display: flex; align-items: center; justify-content: space-between; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 7px; padding: 0.45rem 0.75rem;
+      font-family: var(--font-mono); font-size: 0.75rem; gap: 0.5rem;
+    }
+    .url-item .url-text { color: var(--accent2); word-break: break-all; flex: 1; }
+    .url-item .rm-url { cursor: pointer; color: var(--muted); font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
+    .url-item .rm-url:hover { color: var(--accent2); }
+    .filters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .filter-label { font-size: 0.68rem; font-family: var(--font-mono); color: var(--muted); margin-bottom: 0.3rem; }
+    .run-row { display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+    .run-status { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); flex: 1; min-width: 180px; }
+    .progress-bar-wrap { background: var(--border); border-radius: 999px; height: 4px; margin-top: 0.75rem; overflow: hidden; display: none; }
+    .progress-bar { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.4s; width: 0%; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border-strong);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .extract-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap; }
+    .extract-status { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+    .info-box {
+      background: var(--accent-light); border: 1px solid rgba(45,74,62,0.2); border-radius: 8px;
+      padding: 0.75rem 1rem; font-size: 0.73rem; font-family: var(--font-mono); color: var(--accent);
+      margin-top: 0.75rem; line-height: 1.7;
+    }
+    /* Results */
+    .results-section { margin-top: 2rem; }
+    .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+    .results-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .company-group { margin-bottom: 2.5rem; }
+    .company-header {
+      display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;
+      padding-bottom: 0.6rem; border-bottom: 2px solid var(--border); flex-wrap: wrap;
+    }
+    .company-name-h { font-size: 1rem; font-weight: 700; }
+    .industry-pill {
+      font-size: 0.68rem; font-family: var(--font-mono); color: var(--muted);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 0.15rem 0.5rem;
+    }
+    .careers-link { font-size: 0.7rem; font-family: var(--font-mono); color: var(--accent2); text-decoration: none; margin-left: auto; }
+    .careers-link:hover { text-decoration: underline; }
+    .job-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.1rem 1.4rem; margin-bottom: 0.6rem; transition: border-color 0.2s;
+    }
+    .job-card:hover { border-color: var(--accent); }
+    .job-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .job-title-h { font-size: 0.95rem; font-weight: 700; }
+    .job-sub { font-size: 0.7rem; font-family: var(--font-mono); color: var(--muted); margin-top: 0.2rem; }
+    .badge-row { display: flex; gap: 0.4rem; flex-wrap: wrap; flex-shrink: 0; }
+    .badge { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 500; padding: 0.2rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+    .badge-pct-high { background: var(--accent); color: #fff; }
+    .badge-pct-mid  { background: #6b8f7e; color: #fff; }
+    .badge-pct-low  { background: #aabfb7; color: #333; }
+    .badge-exact    { background: #2d4a3e; color: #fff; }
+    .badge-close    { background: #6b8f7e; color: #fff; }
+    .badge-adjacent { background: #9eb5aa; color: #333; }
+    .badge-none     { background: #cccccc; color: #333; }
+    @media (prefers-color-scheme: dark) { .badge-pct-low, .badge-adjacent, .badge-none { color: #111; } }
+    .req-bar-wrap { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; }
+    .req-bar-bg { flex: 1; height: 5px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .req-bar-fill { height: 100%; border-radius: 999px; }
+    .req-pct-label { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+    .kw-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
+    .kw-hit { background: var(--accent-light); color: var(--accent); font-family: var(--font-mono); font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 5px; }
+    .kw-miss { background: #fdf0eb; color: #a04020; font-family: var(--font-mono); font-size: 0.68rem; padding: 0.2rem 0.5rem; border-radius: 5px; }
+    @media (prefers-color-scheme: dark) { .kw-miss { background: #2a1a10; color: #e08060; } }
+    .job-desc { font-size: 0.8rem; color: var(--muted); margin-top: 0.65rem; line-height: 1.65; }
+    .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.8rem; }
+    .error-card {
+      border: 1px solid rgba(196,92,46,0.3); border-radius: var(--radius);
+      padding: 1rem 1.25rem; margin-bottom: 0.6rem;
+      background: #fdf6f3; display: flex; align-items: flex-start; gap: 0.75rem;
+    }
+    @media (prefers-color-scheme: dark) { .error-card { background: #1e1208; border-color: rgba(196,92,46,0.4); } }
+    .error-icon { font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
+    .error-body { flex: 1; }
+    .error-title { font-size: 0.85rem; font-weight: 700; color: var(--accent2); }
+    .error-url { font-size: 0.7rem; font-family: var(--font-mono); color: var(--muted); margin-top: 0.1rem; word-break: break-all; }
+    .error-msg { font-size: 0.75rem; font-family: var(--font-mono); color: var(--muted); margin-top: 0.5rem; line-height: 1.6; }
+    .error-tip { font-size: 0.72rem; font-family: var(--font-mono); color: var(--accent2); margin-top: 0.4rem; }
+    .errors-section { margin-bottom: 1.5rem; }
+    .errors-heading { font-size: 0.68rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.6rem; }
+    @media (max-width: 580px) { .filters-grid { grid-template-columns: 1fr; } .header h1 { font-size: 1.8rem; } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>Resume <span>Matcher</span></h1>
+    <p>// upload resume → AI extracts keywords → AI fetches job listings → JS scores matches</p>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="card-title">Step 1 — Anthropic API key</div>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" />
+    <p class="api-note">Never stored. Used only to extract resume keywords and fetch job listings from careers pages. Get a free key at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a></p>
+    <div class="info-box">
+      AI is used for two things only: (1) extracting keywords from your resume, and (2) fetching &amp; parsing each company's careers page for real job listings. All requirement matching and scoring is done locally in your browser — no extra API cost.
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card">
+    <div class="card-title">Step 2 — Upload resume</div>
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📄</div>
+      <p id="uploadText">Click to upload or drag &amp; drop your resume</p>
+      <p style="font-size:0.68rem;margin-top:0.3rem;color:var(--muted);">PDF or TXT supported</p>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,.txt" />
+    <div class="extract-row">
+      <button class="btn btn-primary btn-small" id="extractBtn" onclick="extractKeywords()" disabled>Extract keywords with AI</button>
+      <div id="extractSpinner" style="display:none;"><div class="spinner"></div></div>
+      <span class="extract-status" id="extractStatus"></span>
+    </div>
+    <div id="tagsSection" style="display:none;margin-top:1rem;">
+      <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.35rem;">Skills &amp; tools (used for requirement matching):</div>
+      <div class="tags-wrap" id="tagsWrap"></div>
+      <div style="font-size:0.7rem;font-family:var(--font-mono);color:var(--muted);margin-top:0.75rem;margin-bottom:0.35rem;">Past job titles (used for role match scoring):</div>
+      <div class="tags-wrap" id="rolesWrap"></div>
+      <div class="add-kw" style="margin-top:0.75rem;">
+        <input type="text" id="newKw" placeholder="add keyword..." style="max-width:200px;" onkeydown="if(event.key==='Enter')addTag()" />
+        <button class="btn btn-secondary btn-small" onclick="addTag()">+ add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card">
+    <div class="card-title">Step 3 — Company URLs</div>
+    <p style="font-size:0.75rem;font-family:var(--font-mono);color:var(--muted);margin-bottom:0.75rem;">Enter each company's homepage. AI will locate and read their careers page automatically.</p>
+    <div class="url-input-row">
+      <input type="text" id="urlInput" placeholder="https://sikorsky.com" onkeydown="if(event.key==='Enter')addUrl()" />
+      <button class="btn btn-secondary btn-small" onclick="addUrl()">+ add</button>
+    </div>
+    <div class="url-list" id="urlList"></div>
+    <div style="margin-top:0.75rem;">
+      <button class="btn btn-secondary btn-small" onclick="loadSample()">Load sample companies</button>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card">
+    <div class="card-title">Step 4 — Filters</div>
+    <div class="filters-grid">
+      <div>
+        <div class="filter-label">role match level</div>
+        <select id="filterRoleMatch">
+          <option value="any">Any role</option>
+          <option value="adjacent">Adjacent field or better</option>
+          <option value="close" selected>Close match or better</option>
+          <option value="exact">Exact match only</option>
+        </select>
+        <div style="font-size:0.65rem;font-family:var(--font-mono);color:var(--muted);margin-top:0.35rem;">Exact = same title · Close = same field · Adjacent = related field</div>
+      </div>
+      <div>
+        <div class="filter-label">sort listings by</div>
+        <select id="filterSort">
+          <option value="score">Keyword match % (highest first)</option>
+          <option value="role">Role match strength</option>
+          <option value="alpha">Job title (A–Z)</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:0.85rem;padding:0.65rem 0.9rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:0.72rem;font-family:var(--font-mono);color:var(--muted);">
+      Only listings where your keywords cover ≥90% of stated requirements are shown.
+    </div>
+  </div>
+
+  <!-- Run -->
+  <div class="run-row">
+    <button class="btn btn-accent2" id="runBtn" onclick="runSearch()">Run search</button>
+    <div id="runSpinner" style="display:none;"><div class="spinner"></div></div>
+    <span class="run-status" id="runStatus"></span>
+  </div>
+  <div class="progress-bar-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-section" id="resultsSection" style="display:none;">
+    <hr class="divider" />
+    <div class="results-header">
+      <h2 id="resultsTitle">Results</h2>
+      <button class="btn btn-secondary btn-small" onclick="clearResults()">Clear</button>
+    </div>
+    <div id="resultsList"></div>
+  </div>
+
+</div>
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let resumeText = '';
+let resumeBase64 = '';
+let resumeIsPdf = false;
+let keywords = [];   // {keyword, type}  type: skill|tool
+let pastRoles = [];  // string[]
+let urls = [];
+
+// ─── Upload ───────────────────────────────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+const uploadText = document.getElementById('uploadText');
+const extractBtn = document.getElementById('extractBtn');
+const fileInput  = document.getElementById('fileInput');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  uploadZone.classList.add('done');
+  uploadText.textContent = '✓ ' + file.name;
+  extractBtn.disabled = false;
+  if (file.name.endsWith('.pdf')) {
+    resumeIsPdf = true;
+    const r = new FileReader();
+    r.onload = e => { resumeBase64 = e.target.result.split(',')[1]; };
+    r.readAsDataURL(file);
+  } else {
+    resumeIsPdf = false;
+    const r = new FileReader();
+    r.onload = e => { resumeText = e.target.result; };
+    r.readAsText(file);
+  }
+}
+
+// ─── AI: Extract Keywords ─────────────────────────────────────────────────────
+async function extractKeywords() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) return alert('Please enter your Anthropic API key first.');
+  if (!resumeText && !resumeBase64) return alert('Please upload your resume first.');
+
+  extractBtn.disabled = true;
+  show('extractSpinner');
+  setExtractStatus('Extracting keywords from resume...');
+
+  const prompt = `Analyze this resume and return ONLY a JSON object with no markdown, no backticks, no preamble:
+{
+  "keywords": [
+    {"keyword": "Python", "type": "tool"},
+    {"keyword": "Machine Learning", "type": "skill"},
+    {"keyword": "Team Leadership", "type": "skill"}
+  ],
+  "past_roles": ["Software Engineer at Acme Corp", "Senior Developer at Beta Inc"]
+}
+Rules: types must be "skill" or "tool" only. Extract 15-35 keywords covering technical skills, soft skills, and tools/technologies. past_roles = list of job titles held (include company name if visible).`;
+
+  const content = resumeIsPdf && resumeBase64
+    ? [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: resumeBase64 } }, { type: 'text', text: prompt }]
+    : [{ type: 'text', text: prompt + '\n\nResume:\n' + resumeText.substring(0, 6000) }];
+
+  try {
+    const data = await callClaude(key, content, 1500);
+    const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(extractJson(raw));
+    keywords = (parsed.keywords || []).filter(k => k.type !== 'role');
+    pastRoles = parsed.past_roles || [];
+    renderTags(); renderRoles();
+    show('tagsSection');
+    setExtractStatus(keywords.length + ' keywords · ' + pastRoles.length + ' past roles extracted');
+  } catch(err) {
+    setExtractStatus('Error: ' + err.message);
+  }
+  hide('extractSpinner');
+  extractBtn.disabled = false;
+}
+
+function renderTags() {
+  const wrap = document.getElementById('tagsWrap');
+  wrap.innerHTML = '';
+  keywords.forEach((kw, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'tag ' + (kw.type === 'tool' ? 'tool' : '');
+    tag.innerHTML = esc(kw.keyword) + ' <span class="remove" onclick="removeKw(' + i + ')">×</span>';
+    wrap.appendChild(tag);
+  });
+}
+function renderRoles() {
+  const wrap = document.getElementById('rolesWrap');
+  wrap.innerHTML = '';
+  pastRoles.forEach((r, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'tag role';
+    tag.innerHTML = esc(r) + ' <span class="remove" onclick="removeRole(' + i + ')">×</span>';
+    wrap.appendChild(tag);
+  });
+}
+function removeKw(i) { keywords.splice(i, 1); renderTags(); }
+function removeRole(i) { pastRoles.splice(i, 1); renderRoles(); }
+function addTag() {
+  const input = document.getElementById('newKw');
+  const val = input.value.trim();
+  if (!val) return;
+  keywords.push({ keyword: val, type: 'skill' });
+  renderTags();
+  input.value = '';
+}
+
+// ─── URLs ─────────────────────────────────────────────────────────────────────
+function addUrl() {
+  const input = document.getElementById('urlInput');
+  let val = input.value.trim();
+  if (!val) return;
+  if (!val.startsWith('http')) val = 'https://' + val;
+  if (!urls.includes(val)) { urls.push(val); renderUrls(); }
+  input.value = '';
+}
+function removeUrl(i) { urls.splice(i, 1); renderUrls(); }
+function renderUrls() {
+  const list = document.getElementById('urlList');
+  list.innerHTML = '';
+  urls.forEach((u, i) => {
+    const item = document.createElement('div');
+    item.className = 'url-item';
+    item.innerHTML = '<span class="url-text">' + esc(u) + '</span><span class="rm-url" onclick="removeUrl(' + i + ')">×</span>';
+    list.appendChild(item);
+  });
+}
+function loadSample() {
+  ['https://sikorsky.com','https://stripe.com','https://figma.com','https://shopify.com','https://spacex.com']
+    .forEach(u => { if (!urls.includes(u)) urls.push(u); });
+  renderUrls();
+}
+
+// ─── AI: Fetch Job Listings via web_search ────────────────────────────────────
+async function fetchListings(companyUrl, apiKey) {
+  const prompt = `Use web search to find and read the actual careers/jobs page for the company at: ${companyUrl}
+
+STRICT RULES you must follow exactly:
+- Only return job listings you can directly read from the company's live careers or jobs page.
+- Do NOT use your training knowledge to guess or infer what roles this company typically hires for.
+- Do NOT invent, assume, or estimate any listings.
+- If the page is behind a login, uses a JavaScript-rendered ATS portal you cannot access (Workday, Greenhouse, Lever, iCIMS), or is otherwise unreadable, return an empty listings array.
+- If you cannot read real listings from the live page, return an empty listings array.
+
+Return ONLY a JSON object with no markdown, no backticks:
+{
+  "company_name": "Full Company Name",
+  "industry": "Industry (e.g. Aerospace & Defense, SaaS, E-commerce, Finance)",
+  "careers_url": "https://company.com/careers",
+  "listings": [
+    {
+      "title": "Software Engineer",
+      "location": "Remote / City, State",
+      "department": "Engineering",
+      "requirements": ["Python", "3+ years experience", "AWS", "REST APIs", "Bachelor degree"],
+      "description": "One sentence summary of what this role does"
+    }
+  ]
+}
+requirements must be individual items. Only include listings sourced directly from the live page. If no real listings are accessible, return an empty listings array.`;
+
+  const data = await callClaude(apiKey, [{ type: 'text', text: prompt }], 4096, true);
+  const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
+  const jsonStr = extractJson(raw);
+  return JSON.parse(jsonStr);
+}
+
+// ─── JS Matching Engine ───────────────────────────────────────────────────────
+function norm(s) { return (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim(); }
+
+function scoreRequirements(requirements) {
+  if (!requirements || requirements.length === 0) return { pct: 100, hits: [], misses: [] };
+  const kwNorms = keywords.map(k => norm(k.keyword));
+  const hits = [], misses = [];
+  requirements.forEach(req => {
+    const nReq = norm(req);
+    const matched = kwNorms.some(kw => {
+      if (nReq.includes(kw) || kw.includes(nReq)) return true;
+      return tokenOverlap(nReq, kw);
+    });
+    (matched ? hits : misses).push(req);
+  });
+  return { pct: Math.round((hits.length / requirements.length) * 100), hits, misses };
+}
+
+function tokenOverlap(a, b) {
+  const tA = a.split(/\s+/).filter(t => t.length > 3);
+  const tB = b.split(/\s+/).filter(t => t.length > 3);
+  return tA.some(ta => tB.some(tb => ta === tb));
+}
+
+function scoreRoleMatch(listingTitle) {
+  if (!pastRoles.length) return { level: 'unknown', label: 'No past roles' };
+  const nTitle = norm(listingTitle);
+  const tTitle = nTitle.split(/\s+/).filter(t => t.length > 2);
+  let best = 'none';
+
+  for (const role of pastRoles) {
+    const nRole = norm(role);
+    const tRole = nRole.split(/\s+/).filter(t => t.length > 2);
+    const shared = tTitle.filter(t => tRole.includes(t));
+    const ratio = shared.length / Math.max(tTitle.length, 1);
+    let level = ratio >= 0.6 ? 'exact' : ratio >= 0.35 ? 'close' : (ratio >= 0.15 || sameDomain(nTitle, nRole)) ? 'adjacent' : 'none';
+    if (rankOf(level) > rankOf(best)) best = level;
+    if (best === 'exact') break;
+  }
+  const labels = { exact: 'Exact match', close: 'Close match', adjacent: 'Adjacent field', none: 'Different field', unknown: 'No past roles' };
+  return { level: best, label: labels[best] };
+}
+
+function rankOf(l) { return { none: 0, adjacent: 1, close: 2, exact: 3, unknown: -1 }[l] ?? 0; }
+
+function sameDomain(title, role) {
+  const domains = [
+    ['engineer','developer','programmer','software','devops','architect','sre'],
+    ['manager','director','lead','head','vp','chief','officer','president'],
+    ['design','ux','ui','creative','visual','graphic'],
+    ['analyst','analytics','data','scientist','research','intelligence'],
+    ['sales','account','business development','revenue','client'],
+    ['marketing','brand','content','growth','seo','communications','pr'],
+    ['finance','accounting','controller','treasurer','audit','budget'],
+    ['hr','people','recruiter','talent','culture','workforce'],
+    ['operations','ops','supply chain','logistics','procurement','planning'],
+    ['aerospace','aviation','defense','mechanical','systems','structural','avionics'],
+    ['product','program','project','scrum','agile','delivery'],
+  ];
+  return domains.some(d => d.some(w => title.includes(w)) && d.some(w => role.includes(w)));
+}
+
+function passesRoleFilter(level, filter) {
+  if (filter === 'any') return true;
+  if (filter === 'adjacent') return ['adjacent','close','exact'].includes(level);
+  if (filter === 'close') return ['close','exact'].includes(level);
+  if (filter === 'exact') return level === 'exact';
+  return true;
+}
+
+// ─── Run Search ───────────────────────────────────────────────────────────────
+async function runSearch() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) return alert('Please enter your Anthropic API key.');
+  if (!keywords.length) return alert('Please extract keywords from your resume first.');
+  if (!urls.length) return alert('Please add at least one company URL.');
+
+  const roleFilter = document.getElementById('filterRoleMatch').value;
+  const sortBy     = document.getElementById('filterSort').value;
+
+  document.getElementById('runBtn').disabled = true;
+  show('runSpinner');
+  show('progressWrap');
+  setProgress(0);
+  setRunStatus('');
+
+  const groups = [];
+  const failed = [];
+
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i];
+    setRunStatus('Fetching listings ' + (i + 1) + '/' + urls.length + ': ' + url);
+    setProgress((i / urls.length) * 88);
+
+    try {
+      const data = await fetchListings(url, key);
+
+      if (!data.listings || !data.listings.length) {
+        let hostname = url;
+        try { hostname = new URL(url).hostname.replace('www.','').split('.')[0]; } catch(e) {}
+        failed.push({
+          url,
+          company_name: data.company_name || url,
+          reason: 'inaccessible',
+          detail: 'No job listings could be retrieved. The careers page may be behind a JavaScript-rendered portal (Workday, Greenhouse, Lever, iCIMS) that cannot be read automatically.',
+          tip: 'Try pasting the direct jobs portal URL instead (e.g. jobs.lever.co/' + hostname + ')'
+        });
+        continue;
+      }
+
+      const passing = [];
+      data.listings.forEach(listing => {
+        const req  = scoreRequirements(listing.requirements);
+        if (req.pct < 90) return;
+        const role = scoreRoleMatch(listing.title);
+        if (!passesRoleFilter(role.level, roleFilter)) return;
+        passing.push({ ...listing, reqPct: req.pct, hits: req.hits, misses: req.misses, roleMatch: role });
+      });
+
+      if (!passing.length) continue;
+
+      passing.sort((a, b) => {
+        if (sortBy === 'score') return b.reqPct - a.reqPct;
+        if (sortBy === 'role')  return rankOf(b.roleMatch.level) - rankOf(a.roleMatch.level);
+        return (a.title || '').localeCompare(b.title || '');
+      });
+
+      groups.push({ company_name: data.company_name || url, industry: data.industry, careers_url: data.careers_url || url, listings: passing });
+    } catch(err) {
+      console.warn(url, err.message);
+      failed.push({
+        url,
+        company_name: url,
+        reason: 'error',
+        detail: 'Could not access the careers page. The site may have blocked the request, or the page requires login.',
+        tip: 'Check that the URL is correct, or try pasting the direct careers page URL (e.g. company.com/careers).'
+      });
+    }
+  }
+
+  setProgress(100);
+  renderResults(groups, failed);
+  document.getElementById('runBtn').disabled = false;
+  hide('runSpinner');
+  const total = groups.reduce((s, g) => s + g.listings.length, 0);
+  const failNote = failed.length ? ' · ' + failed.length + ' inaccessible' : '';
+  setRunStatus('Done — ' + total + ' listing' + (total !== 1 ? 's' : '') + ' across ' + groups.length + ' company' + (groups.length !== 1 ? 'ies' : 'y') + failNote);
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function renderResults(groups, failed) {
+  const section = document.getElementById('resultsSection');
+  const list    = document.getElementById('resultsList');
+  section.style.display = 'block';
+  list.innerHTML = '';
+  const total = groups.reduce((s, g) => s + g.listings.length, 0);
+  document.getElementById('resultsTitle').textContent = total + ' listing' + (total !== 1 ? 's' : '') + ' across ' + groups.length + ' company' + (groups.length !== 1 ? 'ies' : 'y');
+
+  if (!groups.length) {
+    list.innerHTML = '<div class="empty-state">No listings found meeting ≥90% requirement match with the selected role filter.<br>Try selecting "Adjacent field or better" or "Any role".</div>';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  // Render inaccessible company errors
+  if (failed && failed.length) {
+    const errSection = document.createElement('div');
+    errSection.className = 'errors-section';
+    errSection.innerHTML = '<div class="errors-heading">Could not retrieve listings (' + failed.length + ')</div>';
+    failed.forEach(f => {
+      const card = document.createElement('div');
+      card.className = 'error-card';
+      card.innerHTML =
+        '<div class="error-icon">⚠</div>' +
+        '<div class="error-body">' +
+          '<div class="error-title">' + esc(f.company_name) + '</div>' +
+          '<div class="error-url">' + esc(f.url) + '</div>' +
+          '<div class="error-msg">' + esc(f.detail) + '</div>' +
+          '<div class="error-tip">→ ' + esc(f.tip) + '</div>' +
+        '</div>';
+      errSection.appendChild(card);
+    });
+    list.appendChild(errSection);
+  }
+
+  groups.forEach(group => {
+    const g = document.createElement('div');
+    g.className = 'company-group';
+    g.innerHTML =
+      '<div class="company-header">' +
+        '<span class="company-name-h">' + esc(group.company_name) + '</span>' +
+        (group.industry ? '<span class="industry-pill">' + esc(group.industry) + '</span>' : '') +
+        '<a class="careers-link" href="' + esc(group.careers_url) + '" target="_blank" rel="noopener">View careers page ↗</a>' +
+      '</div>';
+
+    group.listings.forEach(listing => {
+      const pct = listing.reqPct;
+      const pctClass = pct >= 97 ? 'badge-pct-high' : pct >= 93 ? 'badge-pct-mid' : 'badge-pct-low';
+      const rl = listing.roleMatch.level;
+      const roleClass = rl === 'exact' ? 'badge-exact' : rl === 'close' ? 'badge-close' : rl === 'adjacent' ? 'badge-adjacent' : 'badge-none';
+      const barColor = pct >= 97 ? 'var(--accent)' : pct >= 93 ? '#6b8f7e' : '#aabfb7';
+
+      const hitsHtml = listing.hits.length
+        ? '<div class="kw-row">' + listing.hits.map(h => '<span class="kw-hit">✓ ' + esc(h) + '</span>').join('') + '</div>'
+        : '';
+      const missHtml = listing.misses.length
+        ? '<div class="kw-row">' + listing.misses.map(m => '<span class="kw-miss">✕ ' + esc(m) + '</span>').join('') + '</div>'
+        : '';
+
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      card.innerHTML =
+        '<div class="job-top">' +
+          '<div>' +
+            '<div class="job-title-h">' + esc(listing.title) + '</div>' +
+            '<div class="job-sub">' + [listing.location, listing.department].filter(Boolean).map(esc).join(' · ') + '</div>' +
+          '</div>' +
+          '<div class="badge-row">' +
+            '<span class="badge ' + pctClass + '">' + pct + '% req match</span>' +
+            '<span class="badge ' + roleClass + '">' + esc(listing.roleMatch.label) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="req-bar-wrap"><div class="req-bar-bg"><div class="req-bar-fill" style="width:' + pct + '%;background:' + barColor + ';"></div></div><span class="req-pct-label">' + pct + '% of requirements met</span></div>' +
+        (listing.description ? '<div class="job-desc">' + esc(listing.description) + '</div>' : '') +
+        hitsHtml + missHtml;
+      g.appendChild(card);
+    });
+
+    list.appendChild(g);
+  });
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearResults() {
+  document.getElementById('resultsSection').style.display = 'none';
+  document.getElementById('resultsList').innerHTML = '';
+  setProgress(0);
+  hide('progressWrap');
+  setRunStatus('');
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+async function callClaude(key, content, maxTokens, useWebSearch) {
+  const body = { model: 'claude-sonnet-4-20250514', max_tokens: maxTokens, messages: [{ role: 'user', content }] };
+  if (useWebSearch) body.tools = [{ type: 'web_search_20250305', name: 'web_search' }];
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data;
+}
+
+function extractJson(str) {
+  const m = str.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No JSON found in response');
+  return m[0];
+}
+
+function esc(s) {
+  if (typeof s !== 'string') return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function show(id) { const el = document.getElementById(id); if (el) el.style.display = 'block'; }
+function hide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+function setProgress(pct) { document.getElementById('progressBar').style.width = pct + '%'; }
+function setRunStatus(msg) { document.getElementById('runStatus').textContent = msg; }
+function setExtractStatus(msg) { document.getElementById('extractStatus').textContent = msg; }
+function show(id) { const el = document.getElementById(id); if (el) el.style.display = 'inline-block'; }
+function hide(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+</script>
+</body>
+</html>
